@@ -30,11 +30,11 @@ then operations on one card don't lock CHM level bin.
 - **Cons:** No random-access indexing; counting requires an $O(N)$ scan under the bin lock.
 
 ### 2) CHM + CardHistory + ArrayDeque
-- **Concurrency Mechanism:** Fine-grained explicit RL enclosed within a wrapper class `CardHistory`. The map holds `ConcurrentMap<String, CardHistory>`. All business logic (`register`, `getCardCount`, `evict`) runs under `cardHistory.lock.lock()`.
+- **Concurrency Mechanism:** Fine-grained explicit RL enclosed within a wrapper class `CardHistory`. The map holds `ConcurrentMap<String, CardHistory>`. All business logic (`register`, `getCount`, `evict`) runs under `cardHistory.lock.lock()`.
 - **Pros:**
     - **Zero CHM Bin Contention:** Long traversals or evictions on one card never lock the CHM hash bin, eliminating hash collision lock blocking between unrelated cards.
     - **Clean OOP Domain Modeling:** Encapsulates history management, locking, and eviction rules in `CardHistory`.
-- **Cons:** Linear $O(N)$ scan for `getCardCount`; slight per-card object overhead for the RL instance.
+- **Cons:** Linear $O (N)$ scan for `getCount`; slight per-card object overhead for the RL instance.
 
 ### 3) CHM + CardHistory + ArrayList + BS
 - **Concurrency Mechanism:** Explicit RL enclosed in the `CardHistory` wrapper.
@@ -55,5 +55,5 @@ then operations on one card don't lock CHM level bin.
 
 ### 5) CHM + CardHistory + Order-Statistic Tree
 - **Concurrency Mechanism:** Explicit RL enclosed in the `CardHistory` wrapper.
-- **Pros:** True guaranteed $O(log N)$ for both `register` and `getCardCount`, even with arbitrary out-of-order timestamps. Subtree counts are maintained during tree rotations in $O(1)$, computing `rank(t2) - rank(t1)` in $O(\log N)$ without iterating over elements.
+- **Pros:** True guaranteed $O (log N)$ for both `register` and `getCount`, even with arbitrary out-of-order timestamps. Subtree counts are maintained during tree rotations in $O (1)$, computing `rank(t2) - rank(t1)` in $O (\log N)$ without iterating over elements.
 - **Cons:** Not available in standard Java collections (`java.util`). Requires implementing and maintaining a custom balanced BST (~200+ LoC of custom tree logic).
