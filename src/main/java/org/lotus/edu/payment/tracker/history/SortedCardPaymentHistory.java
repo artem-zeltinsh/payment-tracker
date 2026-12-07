@@ -3,21 +3,17 @@ package org.lotus.edu.payment.tracker.history;
 import org.lotus.edu.payment.Payment;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.NavigableMap;
+import java.util.TreeMap;
 
 import static com.google.common.base.Preconditions.checkArgument;
-import static java.math.BigDecimal.ZERO;
 
 public class SortedCardPaymentHistory extends AbstractCardPaymentHistory {
-    private static final Comparator<Payment> timestampComparator = Comparator.comparing(Payment::timestamp);
-    private final List<Payment> history;
+    private final NavigableMap<Instant, Integer> history;
 
     public SortedCardPaymentHistory(final String cardToken) {
         super(cardToken);
-        this.history = new ArrayList<>();
+        this.history = new TreeMap<>();
     }
 
     @Override
@@ -25,89 +21,33 @@ public class SortedCardPaymentHistory extends AbstractCardPaymentHistory {
         checkArgument(payment != null, "payment should not be null");
         checkArgument(cardToken.equals(payment.cardToken()), "cardToken does not match");
 
-        if (history.isEmpty() || !payment.timestamp().isBefore(history.getLast().timestamp())) {
-            history.add(payment);
-            return;
-        }
-
-        int foundIndex = Collections.binarySearch(history, payment, timestampComparator);
-        int insertIndex = foundIndex >= 0 ? findLastOccurrence(foundIndex, payment.timestamp()) + 1 : -(foundIndex + 1);
-        history.add(insertIndex, payment);
-
+        history.merge(payment.timestamp(), 1, Integer::sum);
     }
 
     @Override
     public int getCount(Instant fromTime, Instant toTime) {
-        checkArgument(fromTime != null, "fromTime cannot be null");
-        checkArgument(toTime != null, "toTime cannot be null");
+        checkArgument(fromTime != null, "fromTime should not be null");
+        checkArgument(toTime != null, "toTime should not be null");
         checkArgument(!fromTime.isAfter(toTime), "fromTime should not be after toTime");
 
-        if (history.isEmpty()) {
-            return 0;
+        NavigableMap<Instant, Integer> selectedHistory = history.subMap(fromTime, true, toTime, true);
+        int count = 0;
+        for (int value : selectedHistory.values()) {
+            count += value;
         }
-
-        Payment dummyFrom = new Payment(cardToken, fromTime, ZERO);
-        int indexFrom = Collections.binarySearch(history, dummyFrom, timestampComparator);
-        int lowerBound = indexFrom >= 0 ? findFirstOccurrence(indexFrom, fromTime) : -(indexFrom + 1);
-
-        if (lowerBound >= history.size()) {
-            return 0;
-        }
-
-        Payment dummyTo = new Payment(cardToken, toTime, ZERO);
-        int indexTo = Collections.binarySearch(history, dummyTo, timestampComparator);
-        int upperBound = indexTo >= 0 ? findLastOccurrence(indexTo, toTime) : -(indexTo + 1) - 1;
-
-        if (lowerBound > upperBound || upperBound < 0) {
-            return 0;
-        }
-
-        return upperBound - lowerBound + 1;
+        return count;
     }
 
     @Override
     public boolean evictOlderThan(Instant cutoffTime) {
         checkArgument(cutoffTime != null, "cutoffTime should not be null");
 
-        if (history.isEmpty()) {
-            return true;
-        }
-
-        Payment dummyCutoff = new Payment(cardToken, cutoffTime, ZERO);
-        int indexTo = Collections.binarySearch(history, dummyCutoff, timestampComparator);
-        int cutoffIndex = indexTo >= 0 ? findFirstOccurrence(indexTo, cutoffTime) : -(indexTo + 1);
-
-        if (cutoffIndex > 0) {
-            history.subList(0, cutoffIndex).clear();
-        }
+        history.headMap(cutoffTime, false).clear();
         return history.isEmpty();
     }
 
     @Override
     public boolean isEmpty() {
         return history.isEmpty();
-    }
-
-    /**
-     * Finds the index of the first element with the given timestamp.
-     */
-    private int findFirstOccurrence(int index, Instant target) {
-        int foundIndex = index;
-        while (foundIndex > 0 && history.get(foundIndex - 1).timestamp().equals(target)) {
-            foundIndex -= 1;
-        }
-        return foundIndex;
-    }
-
-    /**
-     * Finds the index of the last element with the given timestamp.
-     */
-    private int findLastOccurrence(int index, Instant target) {
-        int foundIndex = index;
-        int maxIndex = history.size() - 1;
-        while (foundIndex < maxIndex && history.get(foundIndex + 1).timestamp().equals(target)) {
-            foundIndex += 1;
-        }
-        return foundIndex;
     }
 }

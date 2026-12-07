@@ -41,7 +41,6 @@ then operations on one card don't lock CHM level bin.
 - **Pros:**
   - **Optimal Algorithmic Speed:** $O(1)$ amortized append for in-order inserts + $O(\log N)$ binary search count calculation without scanning elements.
   - **Zero CHM Contention:** Card-level binary search and eviction run independently of CHM hash bins.
-  - **Hardware Efficiency:** Sequential array layout provides maximum CPU L1/L2 cache prefetching; evictions use hardware-accelerated `System.arraycopy`.
 - **Cons:** Out-of-order inserts require binary search insertion ($O(N)$ shift)
 
 ### 4) CHM + CardHistory + TreeMap
