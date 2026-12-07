@@ -35,10 +35,10 @@ public class ThreadSafeCardPaymentHistory implements CardPaymentHistory {
     }
 
     @Override
-    public void evictOlderThan(Instant cutoffTime) {
+    public boolean evictOlderThan(Instant cutoffTime) {
         lock.lock();
         try {
-            delegate.evictOlderThan(cutoffTime);
+            return delegate.evictOlderThan(cutoffTime);
         } finally {
             lock.unlock();
         }

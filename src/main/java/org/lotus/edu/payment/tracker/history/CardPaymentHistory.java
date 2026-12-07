@@ -22,8 +22,9 @@ public interface CardPaymentHistory {
     /**
      * Evicts payments older than the specified cutoff time.
      * @param cutoffTime the end time of the time range for evicting payments
+     * @return true if card history is empty, all payments evicted
      */
-    void evictOlderThan(Instant cutoffTime);
+    boolean evictOlderThan(Instant cutoffTime);
 
     /**
      * Checks if the card history is empty.

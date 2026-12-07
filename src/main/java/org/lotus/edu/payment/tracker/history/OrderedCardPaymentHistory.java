@@ -40,9 +40,10 @@ public class OrderedCardPaymentHistory extends AbstractCardPaymentHistory {
     }
 
     @Override
-    public void evictOlderThan(Instant cutoffTime) {
+    public boolean evictOlderThan(Instant cutoffTime) {
         checkArgument(cutoffTime != null, "cutoffTime should not be null");
         history.removeIf(p -> p.timestamp().isBefore(cutoffTime));
+        return history.isEmpty();
     }
 
     @Override

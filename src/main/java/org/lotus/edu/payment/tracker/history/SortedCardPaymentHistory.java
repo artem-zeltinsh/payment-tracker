@@ -66,11 +66,11 @@ public class SortedCardPaymentHistory extends AbstractCardPaymentHistory {
     }
 
     @Override
-    public void evictOlderThan(Instant cutoffTime) {
+    public boolean evictOlderThan(Instant cutoffTime) {
         checkArgument(cutoffTime != null, "cutoffTime should not be null");
 
         if (history.isEmpty()) {
-            return;
+            return true;
         }
 
         Payment dummyCutoff = new Payment(cardToken, cutoffTime, ZERO);
@@ -80,6 +80,7 @@ public class SortedCardPaymentHistory extends AbstractCardPaymentHistory {
         if (cutoffIndex > 0) {
             history.subList(0, cutoffIndex).clear();
         }
+        return history.isEmpty();
     }
 
     @Override

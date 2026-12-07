@@ -25,7 +25,13 @@ public class InMemoryPaymentTracker implements PaymentTracker {
     @Override
     public void register(Payment payment) {
         checkArgument(payment != null, "payment should not be null");
-        history.computeIfAbsent(payment.cardToken(), this::createPaymentHistory).register(payment);
+        history.compute(payment.cardToken(), (cardToken, cardHistory) -> {
+            if (cardHistory == null) {
+                cardHistory = createPaymentHistory(cardToken);
+            }
+            cardHistory.register(payment);
+            return cardHistory;
+        });
     }
 
     private CardPaymentHistory createPaymentHistory(String cardToken) {
